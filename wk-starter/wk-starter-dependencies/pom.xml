@@ -35,6 +35,7 @@
         <mysql-connector-java.version>8.0.28</mysql-connector-java.version>
         <rocketmq.version>5.2.0</rocketmq.version>
         <tdengine.version>3.1.0</tdengine.version>
+        <iotdb.version>2.0.10</iotdb.version>
         <jedis.version>5.2.0</jedis.version>
         <redisson.version>3.45.0</redisson.version>
         <gson.version>2.2.4</gson.version>
@@ -159,6 +160,11 @@
             <dependency>
                 <groupId>${project.groupId}</groupId>
                 <artifactId>wk-starter-tdengine</artifactId>
+                <version>${budwk.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>wk-starter-iotdb</artifactId>
                 <version>${budwk.version}</version>
             </dependency>
             <dependency>
@@ -323,6 +329,12 @@
                 <groupId>com.taosdata.jdbc</groupId>
                 <artifactId>taos-jdbcdriver</artifactId>
                 <version>${tdengine.version}</version>
+            </dependency>
+            <!-- apache iotdb -->
+            <dependency>
+                <groupId>org.apache.iotdb</groupId>
+                <artifactId>iotdb-session</artifactId>
+                <version>${iotdb.version}</version>
             </dependency>
             <!-- jedis -->
             <dependency>
