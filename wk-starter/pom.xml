@@ -28,6 +28,7 @@
         <module>wk-starter-websocket</module>
         <module>wk-starter-rocketmq</module>
         <module>wk-starter-tdengine</module>
+        <module>wk-starter-iotdb</module>
         <module>wk-starter-neo4j</module>
         <module>wk-starter-elasticsearch</module>
         <module>wk-starter-mongodb</module>
