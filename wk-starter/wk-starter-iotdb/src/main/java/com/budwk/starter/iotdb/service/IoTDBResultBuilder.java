@@ -17,11 +17,17 @@ import java.util.List;
 final class IoTDBResultBuilder {
     private final List<String> columnNames;
     private final List<String> columnTypes;
+    private final int timeColumnIndex;
     private final List<IoTDBRow> rows = new ArrayList<IoTDBRow>();
 
     IoTDBResultBuilder(List<String> columnNames, List<String> columnTypes) {
+        this(columnNames, columnTypes, false);
+    }
+
+    IoTDBResultBuilder(List<String> columnNames, List<String> columnTypes, boolean tableModel) {
         this.columnNames = columnNames;
         this.columnTypes = columnTypes;
+        this.timeColumnIndex = resolveTimeColumnIndex(columnNames, columnTypes, tableModel);
     }
 
     void addRow(RowRecord row) {
@@ -33,14 +39,14 @@ final class IoTDBResultBuilder {
                 values.add(toJavaValue(field));
             }
         }
-        int timeIndex = timeColumnIndex(columnNames);
-        if (timeIndex >= 0 && fieldCount + 1 == columnNames.size()) {
-            values.add(timeIndex, row.getTimestamp());
+        if (timeColumnIndex >= 0 && fieldCount + 1 == columnNames.size()) {
+            values.add(timeColumnIndex, row.getTimestamp());
         }
         // Table 查询的时间在字段里，Tree 查询通常在 RowRecord.timestamp 里；统一到同一行对象。
         long timestamp = row.getTimestamp();
-        if (timeIndex >= 0 && timeIndex < values.size() && values.get(timeIndex) instanceof Number) {
-            timestamp = ((Number) values.get(timeIndex)).longValue();
+        if (timeColumnIndex >= 0 && timeColumnIndex < values.size()
+                && values.get(timeColumnIndex) instanceof Number) {
+            timestamp = ((Number) values.get(timeColumnIndex)).longValue();
         }
         rows.add(new IoTDBRow(timestamp, values));
     }
@@ -86,15 +92,42 @@ final class IoTDBResultBuilder {
         }
     }
 
-    private static int timeColumnIndex(List<String> columnNames) {
+    private static int resolveTimeColumnIndex(List<String> columnNames, List<String> columnTypes,
+                                              boolean tableModel) {
         if (columnNames == null) {
             return -1;
         }
+        if (tableModel) {
+            int namedTimeIndex = findTimeColumn(columnNames);
+            if (namedTimeIndex >= 0 && isTimestamp(columnTypes, namedTimeIndex)) {
+                return namedTimeIndex;
+            }
+            int timestampIndex = -1;
+            int timestampCount = 0;
+            for (int i = 0; i < columnNames.size(); i++) {
+                if (isTimestamp(columnTypes, i)) {
+                    timestampIndex = i;
+                    timestampCount++;
+                }
+            }
+            return timestampCount == 1 ? timestampIndex : -1;
+        }
+        return findTimeColumn(columnNames);
+    }
+
+    private static int findTimeColumn(List<String> columnNames) {
         for (int i = 0; i < columnNames.size(); i++) {
             if ("time".equalsIgnoreCase(columnNames.get(i))) {
                 return i;
             }
         }
         return -1;
+    }
+
+    private static boolean isTimestamp(List<String> columnTypes, int index) {
+        return columnTypes != null
+                && index >= 0
+                && index < columnTypes.size()
+                && "TIMESTAMP".equalsIgnoreCase(columnTypes.get(index));
     }
 }

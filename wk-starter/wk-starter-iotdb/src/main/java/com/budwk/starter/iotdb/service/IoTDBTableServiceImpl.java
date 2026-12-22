@@ -38,7 +38,7 @@ public class IoTDBTableServiceImpl implements IoTDBTableService {
         try (ITableSession session = sessionPool.getSession();
              SessionDataSet dataSet = session.executeQueryStatement(sql)) {
             IoTDBResultBuilder builder = new IoTDBResultBuilder(
-                    dataSet.getColumnNames(), dataSet.getColumnTypes());
+                    dataSet.getColumnNames(), dataSet.getColumnTypes(), true);
             while (dataSet.hasNext()) {
                 builder.addRow(dataSet.next());
             }

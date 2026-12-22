@@ -159,7 +159,9 @@ class IoTDBStarterIntegrationTest {
 
         tableService.insert(tablet);
         IoTDBQueryResult result = tableService.query(
-                "SELECT time, site, sensor, temperature FROM " + TABLE_NAME);
+                "SELECT time, site, sensor, temperature FROM " + TABLE_NAME
+                        + " WHERE time >= " + (BASE_MILLIS + 2000L)
+                        + " AND time <= " + (BASE_MILLIS + 3000L));
 
         assertEquals(Arrays.asList("time", "site", "sensor", "temperature"), result.getColumnNames());
         assertEquals(2, result.getRows().size());
@@ -170,6 +172,29 @@ class IoTDBStarterIntegrationTest {
         assertEquals(BASE_MILLIS + 2000L, first.getTimestamp());
         assertEquals(Arrays.asList(BASE_MILLIS + 3000L, "south", "main", 24.5D), second.getValues());
         assertEquals(BASE_MILLIS + 3000L, second.getTimestamp());
+    }
+
+    @Test
+    void tableModelResolvesAnAliasedTimeColumn() {
+        Tablet tablet = new Tablet(TABLE_NAME,
+                Arrays.asList("site", "sensor", "temperature"),
+                Arrays.asList(TSDataType.STRING, TSDataType.STRING, TSDataType.DOUBLE),
+                Arrays.asList(ColumnCategory.TAG, ColumnCategory.ATTRIBUTE, ColumnCategory.FIELD), 1);
+        tablet.addTimestamp(0, BASE_MILLIS + 4000L);
+        tablet.addValue("site", 0, "east");
+        tablet.addValue("sensor", 0, "main");
+        tablet.addValue("temperature", 0, 25.5D);
+        tablet.setRowSize(1);
+        tableService.insert(tablet);
+
+        IoTDBQueryResult result = tableService.query(
+                "SELECT time AS ts, site, sensor, temperature FROM " + TABLE_NAME);
+
+        assertEquals(Arrays.asList("ts", "site", "sensor", "temperature"), result.getColumnNames());
+        int tsIndex = exactColumn(result.getColumnNames(), "ts");
+        IoTDBRow row = rowWithValue(result, tsIndex, BASE_MILLIS + 4000L);
+        assertEquals(BASE_MILLIS + 4000L, row.getTimestamp());
+        assertEquals(Arrays.asList(BASE_MILLIS + 4000L, "east", "main", 25.5D), row.getValues());
     }
 
     @Test

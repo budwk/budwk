@@ -86,7 +86,11 @@ IoTDBQueryResult result = tableService.query(
 
 ### 查询结果
 
-`IoTDBQueryResult` 包含列名、列类型和行数据。每行同时提供 `getTimestamp()` 与 `getValues()`。结果包含 time 列时，`getTimestamp()` 取该列的值；对于 Tree 查询，如果底层结果只通过 `RowRecord.timestamp` 返回时间，组件会把时间值补到对应的 `Time` 列中。列名和字段值均来自 IoTDB 返回的结果。
+`IoTDBQueryResult` 包含列名、列类型和行数据。每行同时提供 `getTimestamp()` 与 `getValues()`。
+
+- Tree 查询的行时间取 `RowRecord` 时间戳；如果结果只通过 `RowRecord.timestamp` 返回时间，组件会把时间值补到对应的 `Time` 列中。
+- Table 查询优先使用名为 `time` 的 TIMESTAMP 列；如果结果只有一个 TIMESTAMP 列（例如 `SELECT time AS ts`），则使用该列作为行时间。存在多个 TIMESTAMP 列且没有名为 `time` 的列时不做猜测。
+- 无法识别时间列时，`getTimestamp()` 保留底层 `RowRecord` 原始时间戳（通常为 0），查询到的列值仍保留在 `getValues()` 中。
 
 时间戳按 IoTDB 服务端配置的 `timestamp_precision` 解释。
 

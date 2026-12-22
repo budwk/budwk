@@ -19,7 +19,10 @@ public final class IoTDBRow {
     }
 
     /**
-     * 行时间戳，原始值按 IoTDB 服务端的时间精度解释；结果包含 time 列时取该列的值。
+     * 行时间戳，原始值按 IoTDB 服务端的时间精度解释。
+     *
+     * Tree 查询取 RowRecord 时间戳；Table 查询使用 time 列，或在只有一个 TIMESTAMP
+     * 列时使用该列（包括 time 的别名）。无法识别时间列时保留 RowRecord 原始值。
      *
      * @return 行时间戳
      */

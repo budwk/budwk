@@ -127,6 +127,72 @@ class IoTDBResultBuilderTest {
     }
 
     @Test
+    void resolvesAliasedTableTimeColumnFromTheOnlyTimestampColumn() {
+        List<Field> fields = Arrays.asList(
+                field(TSDataType.STRING, "north"),
+                field(TSDataType.TIMESTAMP, 4321L),
+                field(TSDataType.DOUBLE, 21.5D));
+        RowRecord row = new RowRecord(0L, fields);
+        IoTDBResultBuilder builder = new IoTDBResultBuilder(
+                Arrays.asList("site", "ts", "temperature"),
+                Arrays.asList("STRING", "TIMESTAMP", "DOUBLE"), true);
+
+        builder.addRow(row);
+        IoTDBRow resultRow = builder.build().getRows().get(0);
+
+        assertEquals(4321L, resultRow.getTimestamp());
+        assertEquals(Arrays.asList("north", 4321L, 21.5D), resultRow.getValues());
+    }
+
+    @Test
+    void tableModelPrefersNamedTimeWhenSeveralTimestampColumnsExist() {
+        List<Field> fields = Arrays.asList(
+                field(TSDataType.TIMESTAMP, 111L),
+                field(TSDataType.TIMESTAMP, 222L));
+        RowRecord row = new RowRecord(0L, fields);
+        IoTDBResultBuilder builder = new IoTDBResultBuilder(
+                Arrays.asList("ts", "time"),
+                Arrays.asList("TIMESTAMP", "TIMESTAMP"), true);
+
+        builder.addRow(row);
+        IoTDBRow resultRow = builder.build().getRows().get(0);
+
+        assertEquals(222L, resultRow.getTimestamp());
+    }
+
+    @Test
+    void tableModelLeavesTimestampUnresolvedWhenTimestampColumnsAreAmbiguous() {
+        List<Field> fields = Arrays.asList(
+                field(TSDataType.TIMESTAMP, 111L),
+                field(TSDataType.TIMESTAMP, 222L));
+        RowRecord row = new RowRecord(0L, fields);
+        IoTDBResultBuilder builder = new IoTDBResultBuilder(
+                Arrays.asList("ts_a", "ts_b"),
+                Arrays.asList("TIMESTAMP", "TIMESTAMP"), true);
+
+        builder.addRow(row);
+        IoTDBRow resultRow = builder.build().getRows().get(0);
+
+        assertEquals(0L, resultRow.getTimestamp());
+        assertEquals(Arrays.asList(111L, 222L), resultRow.getValues());
+    }
+
+    @Test
+    void tableModelIgnoresNonTimestampColumnNamedTime() {
+        List<Field> fields = Collections.singletonList(field(TSDataType.DOUBLE, 21.5D));
+        RowRecord row = new RowRecord(0L, fields);
+        IoTDBResultBuilder builder = new IoTDBResultBuilder(
+                Collections.singletonList("time"),
+                Collections.singletonList("DOUBLE"), true);
+
+        builder.addRow(row);
+        IoTDBRow resultRow = builder.build().getRows().get(0);
+
+        assertEquals(0L, resultRow.getTimestamp());
+        assertEquals(Collections.singletonList(21.5D), resultRow.getValues());
+    }
+
+    @Test
     void doesNotInventTimeForMetadataRows() {
         List<Field> fields = Arrays.asList(
                 field(TSDataType.STRING, "database-a"), field(TSDataType.INT32, 1));
